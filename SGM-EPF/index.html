@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SGM – Gestão de Manutenção | EPF</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="header-logo">🔧</div>
+    <div>
+      <h1>SGM – Sistema de Gestão de Manutenção</h1>
+      <p>Escola Profissional do Fundão</p>
+    </div>
+  </div>
+  <div class="header-right" id="header-clock"></div>
+</header>
+
+<nav>
+  <button class="active" onclick="showPage('dashboard',this)">📊 <span class="nav-label">Dashboard</span></button>
+  <button onclick="showPage('equipamentos',this)">🖥️ <span class="nav-label">Equipamentos</span></button>
+  <button onclick="showPage('manutencoes',this)">🔧 <span class="nav-label">Manutenções</span></button>
+  <button onclick="showPage('historico',this)">📋 <span class="nav-label">Histórico</span></button>
+</nav>
+
+<main>
+  <div id="alert" class="alert"></div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="page active">
+    <div class="page-header">
+      <div><div class="page-title">Dashboard</div><div class="page-subtitle">Visão geral do sistema de manutenção</div></div>
+    </div>
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-icon mi-blue">🖥️</div><div><div class="metric-num mn-blue" id="m-eq">0</div><div class="metric-lbl">Equipamentos</div></div></div>
+      <div class="metric"><div class="metric-icon mi-amber">⏳</div><div><div class="metric-num mn-amber" id="m-pend">0</div><div class="metric-lbl">Pendentes</div></div></div>
+      <div class="metric"><div class="metric-icon mi-green">✅</div><div><div class="metric-num mn-green" id="m-done">0</div><div class="metric-lbl">Concluídas</div></div></div>
+      <div class="metric"><div class="metric-icon mi-purple">📋</div><div><div class="metric-num mn-purple" id="m-hist">0</div><div class="metric-lbl">Histórico</div></div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box"><div class="chart-title">🔧 Estado das manutenções</div><div class="chart-wrap"><canvas id="chart-estados"></canvas></div></div>
+      <div class="chart-box"><div class="chart-title">📊 Tipo de manutenções</div><div class="chart-wrap"><canvas id="chart-tipos"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🔧</span> Manutenções recentes</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Equipamento</th><th>Tipo</th><th>Descrição</th><th>Responsável</th><th>Estado</th><th>Data</th></tr></thead>
+          <tbody id="dash-table"><tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📋</div><p>Sem manutenções registadas</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- EQUIPAMENTOS -->
+  <div id="equipamentos" class="page">
+    <div class="page-header"><div><div class="page-title">Equipamentos</div><div class="page-subtitle">Gestão de todos os equipamentos da escola</div></div></div>
+    <div class="card">
+      <div class="card-title" id="eq-form-title"><span>➕</span> Registar novo equipamento</div>
+      <div id="code-banner" class="code-banner">
+        <div class="code-badge-big" id="code-badge-val">EQ-0001</div>
+        <div class="code-banner-text"><strong>✅ Código atribuído automaticamente!</strong>Este é o identificador único deste equipamento no sistema. Guarda-o para referência futura.</div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Nome do equipamento</label><input id="eq-nome" placeholder="Ex: Computador Desktop HP"></div>
+        <div class="form-group"><label>Marca / Modelo</label><input id="eq-modelo" placeholder="Ex: HP EliteDesk 800 G3"></div>
+      </div>
+      <div class="form-grid cols-3">
+        <div class="form-group"><label>Localização</label><input id="eq-loc" placeholder="Ex: Sala de Informática 1"></div>
+        <div class="form-group"><label>Estado</label><select id="eq-est"><option>Operacional</option><option>Avariado</option><option>Em manutenção</option><option>Desativado</option></select></div>
+        <div class="form-group"><label>Nº de série (opcional)</label><input id="eq-serie" placeholder="Ex: SN-2024-001"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" onclick="saveEq()">💾 Guardar equipamento</button>
+        <button class="btn" id="eq-cancel" style="display:none" onclick="clearEqForm()">✕ Cancelar edição</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🖥️</span> Lista de equipamentos</div>
+      <div class="search-bar"><input id="eq-search" placeholder="Pesquisar por nome, código ou localização..." oninput="renderEqs()"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Código</th><th>Nome</th><th>Marca/Modelo</th><th>Localização</th><th>N.º Série</th><th>Estado</th><th>Ações</th></tr></thead>
+          <tbody id="eq-table"><tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🖥️</div><p>Nenhum equipamento registado</p></div></td></tr></tbody>
+        </table>
+      </div>
+      <div id="eq-pagination" class="pagination"></div>
+      <div id="eq-info" class="table-info"></div>
+    </div>
+  </div>
+
+  <!-- MANUTENÇÕES -->
+  <div id="manutencoes" class="page">
+    <div class="page-header"><div><div class="page-title">Manutenções</div><div class="page-subtitle">Pedidos de manutenção preventiva e corretiva</div></div></div>
+    <div class="card">
+      <div class="card-title"><span>➕</span> Criar pedido de manutenção</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Equipamento</label><select id="m-eq-sel"><option value="">— Selecionar equipamento —</option></select></div>
+        <div class="form-group"><label>Tipo</label><select id="m-tipo"><option>Preventiva</option><option>Corretiva</option></select></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Responsável pela manutenção</label><input id="m-resp" placeholder="Ex: João Silva"><span class="input-hint">Nome do técnico ou funcionário responsável</span></div>
+        <div class="form-group"><label>Prioridade</label><select id="m-prio"><option value="Baixa">🟢 Baixa</option><option value="Média" selected>🟡 Média</option><option value="Alta">🔴 Alta</option></select></div>
+      </div>
+      <div class="form-grid full">
+        <div class="form-group"><label>Descrição do problema / trabalho a realizar</label><textarea id="m-desc" placeholder="Descreve detalhadamente o problema encontrado ou o trabalho a realizar..."></textarea></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" onclick="saveMan()">📋 Criar pedido</button></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>🔧</span> Lista de manutenções</div>
+      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center">
+        <div class="search-bar" style="flex:1;min-width:200px;margin-bottom:0"><input id="man-search" placeholder="Pesquisar manutenções..." oninput="renderMans()"></div>
+        <select id="man-filter-estado" onchange="renderMans()" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:9px;font-size:13px;color:#374151;background:white"><option value="">Todos os estados</option><option value="Aberto">Aberto</option><option value="Em execução">Em execução</option><option value="Concluído">Concluído</option></select>
+        <select id="man-filter-tipo" onchange="renderMans()" style="padding:10px 12px;border:1px solid #d1d5db;border-radius:9px;font-size:13px;color:#374151;background:white"><option value="">Todos os tipos</option><option value="Preventiva">Preventiva</option><option value="Corretiva">Corretiva</option></select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Equipamento</th><th>Tipo</th><th>Descrição</th><th>Responsável</th><th>Prioridade</th><th>Estado</th><th>Data</th><th>Ações</th></tr></thead>
+          <tbody id="man-table"><tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🔧</div><p>Nenhuma manutenção registada</p></div></td></tr></tbody>
+        </table>
+      </div>
+      <div id="man-pagination" class="pagination"></div>
+      <div id="man-info" class="table-info"></div>
+    </div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div id="historico" class="page">
+    <div class="page-header">
+      <div><div class="page-title">Histórico de auditoria</div><div class="page-subtitle">Registo permanente de todas as ações realizadas no sistema</div></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-export" onclick="exportarHistorico()">📥 Exportar TXT</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hist-toolbar">
+        <div class="hist-filters">
+          <button class="active" onclick="filtrarHist('todos',this)">Todos</button>
+          <button onclick="filtrarHist('equipamento',this)">🖥️ Equipamentos</button>
+          <button onclick="filtrarHist('manutencao',this)">🔧 Manutenções</button>
+          <button onclick="filtrarHist('Removido',this)">🗑️ Removidos</button>
+          <button onclick="filtrarHist('Criado',this)">✅ Criados</button>
+          <button onclick="filtrarHist('Editado',this)">✏️ Editados</button>
+        </div>
+        <div class="search-bar" style="min-width:220px;margin-bottom:0"><input id="hist-search" placeholder="Pesquisar no histórico..." oninput="renderHist()"></div>
+      </div>
+      <div id="hist-lista"><div class="empty-state"><div class="empty-icon">📋</div><p>Sem registos no histórico</p></div></div>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL -->
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-icon">🗑️</div>
+    <h3 id="modal-title">Remover registo</h3>
+    <p class="modal-subtitle" id="modal-msg"></p>
+    <span class="modal-label">Motivo da remoção *</span>
+    <textarea id="modal-motivo" style="min-height:90px" placeholder="Explica o motivo pelo qual este registo está a ser removido..."></textarea>
+    <p class="modal-hint">⚠️ Este motivo ficará guardado permanentemente no histórico de auditoria.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-cancelar-modal">Cancelar</button>
+      <button class="btn btn-danger" id="btn-confirmar-modal">🗑️ Confirmar remoção</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
